@@ -1,0 +1,14 @@
+# Build outputs
+bin/
+obj/
+*.pdb
+*.user
+
+# Your personal settings: wheels, custom shortcuts and program paths.
+# Never commit these; they can contain your Windows user name.
+data/
+/src/data/
+
+# Editor files
+.vs/
+.vscode/

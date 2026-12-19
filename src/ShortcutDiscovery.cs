@@ -83,7 +83,7 @@ internal static class ShortcutDiscovery
 			}
 		}
 		cancellation.Cancel();
-		worker.ContinueWith(delegate(Task<Result> task)
+		_ = worker.ContinueWith(delegate(Task<Result> task)
 		{
 			_ = task.Exception;
 			cancellation.Dispose();
@@ -265,7 +265,7 @@ internal static class ShortcutDiscovery
 			return null;
 		}
 		string text = ((shortcutSpec.Key >= 48 && shortcutSpec.Key <= 57) ? ((char)shortcutSpec.Key).ToString() : ShortcutInput.KeyName((Keys)shortcutSpec.Key));
-		return new ShortcutPreset(label, (shortcutSpec.Modifiers.Contains(17) ? "Ctrl+" : "") + (shortcutSpec.Modifiers.Contains(18) ? "Alt+" : "") + (shortcutSpec.Modifiers.Contains(16) ? "Shift+" : "") + text);
+		return new ShortcutPreset(label, (shortcutSpec.Modifiers.Contains(VirtualKey.Control) ? "Ctrl+" : "") + (shortcutSpec.Modifiers.Contains(VirtualKey.Alt) ? "Alt+" : "") + (shortcutSpec.Modifiers.Contains(VirtualKey.Shift) ? "Shift+" : "") + text);
 	}
 
 	internal static List<ShortcutPreset> NewShortcuts(Settings settings, IEnumerable<ShortcutPreset> discovered)

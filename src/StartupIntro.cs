@@ -26,7 +26,7 @@ internal sealed class StartupIntro : Form
 
 	internal StartupIntro(Rectangle bounds)
 	{
-		Text = "Shortcut Assist  /  v1.6";
+		Text = MainForm.WindowTitle;
 		base.FormBorderStyle = FormBorderStyle.None;
 		base.AllowTransparency = true;
 		base.ShowInTaskbar = false;

@@ -206,6 +206,10 @@ public class ShortcutInput : TextBox, IMessageFilter
 			Keys.ShiftKey => "Shift", 
 			Keys.Capital => "CapsLock", 
 			Keys.Oemtilde => "`", 
+			// These keys have two enum names each; ToString() can return either one.
+			Keys.PageUp => "PageUp", 
+			Keys.PageDown => "PageDown", 
+			Keys.Enter => "Enter", 
 			_ => key.ToString(), 
 		};
 	}

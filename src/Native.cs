@@ -20,6 +20,7 @@ public static class Native
 		public int Bottom;
 	}
 
+#pragma warning disable CS0649 // Interop structs: fields are laid out for SendInput, not all are set.
 	private struct MouseInput
 	{
 		public int x;
@@ -47,6 +48,7 @@ public static class Native
 
 		public UIntPtr extra;
 	}
+#pragma warning restore CS0649
 
 	[StructLayout(LayoutKind.Explicit)]
 	private struct InputUnion
@@ -165,7 +167,7 @@ public static class Native
 		{
 			return false;
 		}
-		int[] array = new int[5] { 16, 17, 18, 91, 92 };
+		int[] array = new int[5] { VirtualKey.Shift, VirtualKey.Control, VirtualKey.Alt, VirtualKey.LeftWindows, VirtualKey.RightWindows };
 		for (int i = 0; i < array.Length; i++)
 		{
 			if (Down(array[i], target, profileId, catalog))
@@ -287,11 +289,11 @@ public static class Native
 		switch (s)
 		{
 		case "Ctrl":
-			return 17;
+			return VirtualKey.Control;
 		case "Alt":
-			return 18;
+			return VirtualKey.Alt;
 		case "Shift":
-			return 16;
+			return VirtualKey.Shift;
 		case "`":
 			return 192;
 		case "Mouse middle":

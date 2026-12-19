@@ -9,17 +9,11 @@ public static class Activation
 {
 	public static readonly uint Message = RegisterWindowMessage("FusionAssist.ShowSettings.28581d97");
 
-	[DllImport("user32.dll", CharSet = CharSet.Unicode)]
-	private static extern IntPtr FindWindow(string cls, string title);
-
 	[DllImport("user32.dll")]
 	private static extern bool ShowWindowAsync(IntPtr window, int command);
 
 	[DllImport("user32.dll")]
 	private static extern bool SetForegroundWindow(IntPtr window);
-
-	[DllImport("user32.dll")]
-	private static extern bool IsWindowVisible(IntPtr window);
 
 	[DllImport("user32.dll")]
 	private static extern uint GetWindowThreadProcessId(IntPtr window, out uint pid);
@@ -39,60 +33,73 @@ public static class Activation
 	[DllImport("kernel32.dll")]
 	private static extern bool CloseHandle(IntPtr handle);
 
+	private delegate bool EnumWindowsProc(IntPtr window, IntPtr data);
+
+	[DllImport("user32.dll")]
+	private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr data);
+
+	[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+	private static extern int GetWindowText(IntPtr window, StringBuilder text, int capacity);
+
+	private const uint ProcessQueryLimitedInformation = 0x1000;
+
+	/// <summary>
+	/// Finds a running copy of the app started from the same folder and brings its window forward.
+	/// </summary>
 	public static bool RestoreExisting(string root, bool includeLegacy = true)
 	{
-		string[] array = ((!includeLegacy) ? new string[46]
+		var candidates = new System.Collections.Generic.List<IntPtr>();
+		var title = new StringBuilder(256);
+		EnumWindows(delegate (IntPtr window, IntPtr data)
 		{
-			"Shortcut Assist  /  v1.6", "Shortcut Assist  /  v1.5", "Shortcut Assist  /  v1.1.16", "Shortcut Assist  /  v1.1.15", "Shortcut Assist  /  v1.1.14", "Shortcut Assist  /  v1.1.13", "Shortcut Assist  /  v1.1.12", "Shortcut Assist  /  v1.1.11", "Shortcut Assist  /  v1.1.10", "Shortcut Assist  /  v1.1.9",
-			"Shortcut Assist  /  v1.1.8", "Shortcut Assist  /  v1.1.7", "Shortcut Assist  /  v1.1.6", "Shortcut Assist  /  v1.1.5", "Shortcut Assist  /  v1.1.4", "Shortcut Assist  /  v1.1.3", "Shortcut Assist  /  v1.1.2", "Shortcut Assist  /  v1.1.1", "Shortcut Assist  /  v1.1", "Shortcut Assist  /  v1.0",
-			"Shortcut Assist  /  v0.8.16", "Shortcut Assist  /  v0.8.15", "Shortcut Assist  /  v0.8.14", "Shortcut Assist  /  v0.8.13", "Shortcut Assist  /  v0.8.12", "Shortcut Assist  /  v0.8.11", "Shortcut Assist  /  v0.8.10", "Shortcut Assist  /  v0.8.9", "Shortcut Assist  /  v0.8.8", "Shortcut Assist  /  v0.8.7",
-			"Shortcut Assist  /  v0.8.6", "Shortcut Assist  /  v0.8.5", "Shortcut Assist  /  v0.8.4", "Shortcut Assist  /  v0.8.3", "Shortcut Assist  /  v0.8.2", "Shortcut Assist  /  v0.8.1", "Shortcut Assist  /  v0.8", "Shortcut Assist  /  v0.7", "Shortcut Assist  /  v0.6.1", "Shortcut Assist  /  v0.6",
-			"Fusion Assist  /  v0.5", "Fusion Assist  /  v0.4", "Fusion Assist  /  v0.3 - Shortcuts", "Fusion Assist  /  v0.2.2 - Shortcuts", "Fusion Assist  /  v0.2.1 - Shortcuts", "Fusion Assist  /  v0.2 - Shortcuts"
-		} : new string[49]
-		{
-			"Shortcut Assist  /  v1.6", "Shortcut Assist  /  v1.5", "Shortcut Assist  /  v1.1.16", "Shortcut Assist  /  v1.1.15", "Shortcut Assist  /  v1.1.14", "Shortcut Assist  /  v1.1.13", "Shortcut Assist  /  v1.1.12", "Shortcut Assist  /  v1.1.11", "Shortcut Assist  /  v1.1.10", "Shortcut Assist  /  v1.1.9",
-			"Shortcut Assist  /  v1.1.8", "Shortcut Assist  /  v1.1.7", "Shortcut Assist  /  v1.1.6", "Shortcut Assist  /  v1.1.5", "Shortcut Assist  /  v1.1.4", "Shortcut Assist  /  v1.1.3", "Shortcut Assist  /  v1.1.2", "Shortcut Assist  /  v1.1.1", "Shortcut Assist  /  v1.1", "Shortcut Assist  /  v1.0",
-			"Shortcut Assist  /  v0.8.16", "Shortcut Assist  /  v0.8.15", "Shortcut Assist  /  v0.8.14", "Shortcut Assist  /  v0.8.13", "Shortcut Assist  /  v0.8.12", "Shortcut Assist  /  v0.8.11", "Shortcut Assist  /  v0.8.10", "Shortcut Assist  /  v0.8.9", "Shortcut Assist  /  v0.8.8", "Shortcut Assist  /  v0.8.7",
-			"Shortcut Assist  /  v0.8.6", "Shortcut Assist  /  v0.8.5", "Shortcut Assist  /  v0.8.4", "Shortcut Assist  /  v0.8.3", "Shortcut Assist  /  v0.8.2", "Shortcut Assist  /  v0.8.1", "Shortcut Assist  /  v0.8", "Shortcut Assist  /  v0.7", "Shortcut Assist  /  v0.6.1", "Shortcut Assist  /  v0.6",
-			"Fusion Assist  /  v0.5", "Fusion Assist  /  v0.4", "Fusion Assist  /  v0.3 - Shortcuts", "Fusion Assist  /  v0.2.2 - Shortcuts", "Fusion Assist  /  v0.2.1 - Shortcuts", "Fusion Assist  /  v0.2 - Shortcuts", "Fusion Assist  /  v0.1.2", "Fusion Assist  /  v0.1.1", "Fusion Assist  /  v0.1"
-		});
-		foreach (string title in array)
-		{
-			IntPtr intPtr = FindWindow(null, title);
-			if (intPtr == IntPtr.Zero)
+			title.Clear();
+			if (GetWindowText(window, title, title.Capacity) > 0 && AppWindowTitles.Matches(title.ToString(), includeLegacy))
 			{
-				continue;
+				candidates.Add(window);
 			}
-			GetWindowThreadProcessId(intPtr, out var pid);
-			IntPtr intPtr2 = OpenProcess(4096u, inherit: false, pid);
-			if (!(intPtr2 == IntPtr.Zero))
+			return true;
+		}, IntPtr.Zero);
+		foreach (IntPtr window in candidates)
+		{
+			if (RunsFromFolder(window, root))
 			{
-				bool flag = false;
-				try
-				{
-					StringBuilder stringBuilder = new StringBuilder(4096);
-					int size = stringBuilder.Capacity;
-					flag = QueryFullProcessImageName(intPtr2, 0u, stringBuilder, ref size) && string.Equals(Path.GetDirectoryName(stringBuilder.ToString()).TrimEnd('\\', '/'), root.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
-				}
-				finally
-				{
-					CloseHandle(intPtr2);
-				}
-				if (flag)
-				{
-					RestoreWindow(intPtr);
-					return true;
-				}
+				RestoreWindow(window);
+				return true;
 			}
 		}
 		return false;
 	}
 
+	private static bool RunsFromFolder(IntPtr window, string root)
+	{
+		GetWindowThreadProcessId(window, out var pid);
+		IntPtr process = OpenProcess(ProcessQueryLimitedInformation, inherit: false, pid);
+		if (process == IntPtr.Zero)
+		{
+			return false;
+		}
+		try
+		{
+			var path = new StringBuilder(4096);
+			int size = path.Capacity;
+			return QueryFullProcessImageName(process, 0u, path, ref size)
+				&& string.Equals(Path.GetDirectoryName(path.ToString()).TrimEnd('\\', '/'), root.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
+		}
+		finally
+		{
+			CloseHandle(process);
+		}
+	}
+
+	private const int ShowRestore = 9;
+
+	private const int Show = 5;
+
 	public static void RestoreWindow(IntPtr window)
 	{
 		PostMessage(window, Message, IntPtr.Zero, IntPtr.Zero);
-		ShowWindowAsync(window, 9);
-		ShowWindowAsync(window, 5);
+		ShowWindowAsync(window, ShowRestore);
+		ShowWindowAsync(window, Show);
 		SetForegroundWindow(window);
 	}
 }

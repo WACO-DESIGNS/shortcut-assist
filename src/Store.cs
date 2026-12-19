@@ -49,6 +49,29 @@ internal static class Store
 		return Json.Deserialize<T>(File.ReadAllText(Path.Combine(Data, name)));
 	}
 
+	/// <summary>
+	/// Keeps a copy of a settings file that could not be read, so the user's data is not lost
+	/// when the app falls back to defaults and later saves over it.
+	/// </summary>
+	public static void BackUpUnreadable(string name)
+	{
+		string path = Path.Combine(Data, name);
+		if (!File.Exists(path))
+		{
+			return;
+		}
+		try
+		{
+			File.Copy(path, path + ".unreadable-" + Guid.NewGuid().ToString("N") + ".bak");
+		}
+		catch (IOException)
+		{
+		}
+		catch (UnauthorizedAccessException)
+		{
+		}
+	}
+
 	public static void Delete(string name)
 	{
 		try

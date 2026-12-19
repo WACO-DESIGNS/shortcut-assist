@@ -34,7 +34,7 @@ public class ShortcutSpec
 		for (int i = 0; i < array2.Length; i++)
 		{
 			string text2 = array2[i].Trim();
-			int num = ((text2.Equals("Ctrl", StringComparison.OrdinalIgnoreCase) || text2.Equals("Control", StringComparison.OrdinalIgnoreCase)) ? 17 : (text2.Equals("Alt", StringComparison.OrdinalIgnoreCase) ? 18 : (text2.Equals("Shift", StringComparison.OrdinalIgnoreCase) ? 16 : 0)));
+			int num = ModifierCode(text2);
 			if (array.Length == 1 && num != 0)
 			{
 				shortcutSpec.Key = num;
@@ -91,5 +91,22 @@ public class ShortcutSpec
 			return null;
 		}
 		return shortcutSpec;
+	}
+
+	private static int ModifierCode(string name)
+	{
+		if (name.Equals("Ctrl", StringComparison.OrdinalIgnoreCase) || name.Equals("Control", StringComparison.OrdinalIgnoreCase))
+		{
+			return VirtualKey.Control;
+		}
+		if (name.Equals("Alt", StringComparison.OrdinalIgnoreCase))
+		{
+			return VirtualKey.Alt;
+		}
+		if (name.Equals("Shift", StringComparison.OrdinalIgnoreCase))
+		{
+			return VirtualKey.Shift;
+		}
+		return 0;
 	}
 }

@@ -27,3 +27,19 @@ Each program has its own wheel and slot count. You can reorder wedges, add custo
 ## Where settings are saved
 
 Shortcut Assist saves your wheels, custom shortcuts, activation key, and preferences locally in a `data` folder beside the executable. Keep the app in a folder you can write to, such as Downloads or Documents. When moving the app, move the `data` folder with it. When updating, replace the executable in the same folder and keep `data`.
+
+## Build from source
+
+The source is in `src/`. You need the [.NET SDK](https://dotnet.microsoft.com/download) (8 or later) on the machine that builds; people who download the app don't.
+
+- **Windows:** run `./build.ps1`. It builds and copies the result to `Shortcut-Assist.exe`.
+- **Any OS:** `dotnet build src -c Release` writes `src/bin/Release/net48/Shortcut Assist.exe`.
+
+The app targets .NET Framework 4.8, which ships with Windows 10 and 11, so the single `.exe` runs without an installer.
+
+### Tests
+
+Tests for shortcut parsing and the scanner's file readers are in `tests/`.
+
+- **Windows:** `dotnet run --project tests`
+- **Linux or macOS:** `dotnet build tests`, then `mono tests/bin/Debug/net48/ShortcutAssist.Tests.exe` (needs Mono).

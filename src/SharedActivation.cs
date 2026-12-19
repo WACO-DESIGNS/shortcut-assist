@@ -53,9 +53,9 @@ public class SharedActivation
 		return new SharedActivation
 		{
 			Trigger = (flag ? text2 : ShortcutInput.KeyName((Keys)shortcutSpec.Key)),
-			Ctrl = shortcutSpec.Modifiers.Contains(17),
-			Alt = shortcutSpec.Modifiers.Contains(18),
-			Shift = shortcutSpec.Modifiers.Contains(16)
+			Ctrl = shortcutSpec.Modifiers.Contains(VirtualKey.Control),
+			Alt = shortcutSpec.Modifiers.Contains(VirtualKey.Alt),
+			Shift = shortcutSpec.Modifiers.Contains(VirtualKey.Shift)
 		};
 	}
 

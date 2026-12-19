@@ -24,7 +24,4 @@
     <EmbeddedResource Include="../assets/app.ico" LogicalName="FusionAssist.AppIcon.ico" />
     <EmbeddedResource Include="../assets/app-mark.png" LogicalName="FusionAssist.BrandMark.png" />
   </ItemGroup>
-  <ItemGroup>
-    <InternalsVisibleTo Include="ShortcutAssist.Tests" />
-  </ItemGroup>
 </Project>

@@ -149,17 +149,7 @@ public class MainForm : Form
 		}
 		catch
 		{
-			string text = Path.Combine(Store.Data, "profiles.json");
-			if (File.Exists(text))
-			{
-				try
-				{
-					File.Copy(text, text + ".unreadable-" + Guid.NewGuid().ToString("N") + ".bak");
-				}
-				catch
-				{
-				}
-			}
+			Store.BackUpUnreadable("profiles.json");
 			catalog = null;
 		}
 		if (catalog == null)
@@ -283,7 +273,7 @@ public class MainForm : Form
 	public MainForm(bool startupPending)
 	{
 		StartupPending = startupPending;
-		Text = (startupPending ? "Shortcut Assist startup host" : "Shortcut Assist  /  v1.6");
+		Text = (startupPending ? "Shortcut Assist startup host" : WindowTitle);
 		base.Size = new Size(1250, 790);
 		MinimumSize = new Size(990, 640);
 		base.StartPosition = FormStartPosition.CenterScreen;
@@ -301,6 +291,7 @@ public class MainForm : Form
 		}
 		catch
 		{
+			Store.BackUpUnreadable("settings.json");
 			settings = new Settings();
 		}
 		settings.UiTheme = (UiPalette.For(settings.UiTheme).Dark ? "Dark" : "Light");
@@ -474,7 +465,7 @@ public class MainForm : Form
 		bool flag = Native.Down(Native.TriggerCode(runtimeSettings.Trigger), target, appFocus.ProfileId, catalog);
 		if (flag)
 		{
-			return TriggerGate.Matches(runtimeSettings, flag, Native.Down(17, target, appFocus.ProfileId, catalog), Native.Down(18, target, appFocus.ProfileId, catalog), Native.Down(16, target, appFocus.ProfileId, catalog));
+			return TriggerGate.Matches(runtimeSettings, flag, Native.Down(VirtualKey.Control, target, appFocus.ProfileId, catalog), Native.Down(VirtualKey.Alt, target, appFocus.ProfileId, catalog), Native.Down(VirtualKey.Shift, target, appFocus.ProfileId, catalog));
 		}
 		return false;
 	}
@@ -764,7 +755,7 @@ public class MainForm : Form
 	internal void FinishStartup()
 	{
 		StartupPending = false;
-		Text = "Shortcut Assist  /  v1.6";
+		Text = WindowTitle;
 		tray.Visible = true;
 		OpenSettings();
 	}

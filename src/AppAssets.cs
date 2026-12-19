@@ -43,8 +43,16 @@ public static class AppAssets
 		{
 			return (Icon)SystemIcons.Application.Clone();
 		}
-		using Icon icon = new Icon(stream, new Size(32, 32));
-		return (Icon)icon.Clone();
+		try
+		{
+			using Icon icon = new Icon(stream, new Size(32, 32));
+			return (Icon)icon.Clone();
+		}
+		catch (ArgumentException)
+		{
+			// Runtimes that cannot decode PNG-compressed icon frames (such as Mono) get the default icon.
+			return (Icon)SystemIcons.Application.Clone();
+		}
 	}
 
 	public static void DrawMark(Graphics g, Rectangle bounds, Color tint)

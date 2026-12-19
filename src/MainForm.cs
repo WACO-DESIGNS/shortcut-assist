@@ -95,7 +95,13 @@ public class MainForm : Form
 
 	private Panel toolsPanel;
 
-	private Panel activationPanel;
+	private Label wheelTitle;
+
+	private Label programsHeading;
+
+	private StatusPill statusPill;
+
+	private WheelButton scanButton;
 
 	private WheelEditor wheelEditor;
 
@@ -489,6 +495,22 @@ public class MainForm : Form
 			bool flag = string.IsNullOrEmpty(settings.Trigger) || foregroundHook == IntPtr.Zero;
 			tray.Text = "Shortcut Assist: " + (flag ? "Inactive" : ((activeApplicationName == null) ? "Active / waiting" : (activeApplicationName + " / Active")));
 			tray.Icon = (flag ? inactiveIcon : (Allowed() ? activeIcon : waitingIcon));
+			if (flag)
+			{
+				statusPill.SetState(StatusPill.State.Inactive, (settings.Trigger ?? "").Length == 0 ? "Set an activation key" : "Wheel is off");
+			}
+			else if (activeApplicationName == null)
+			{
+				statusPill.SetState(StatusPill.State.Waiting, "Waiting for a program");
+			}
+			else
+			{
+				statusPill.SetState(StatusPill.State.Active, "Active in " + activeApplicationName);
+			}
+			if (statusPill.Width != Math.Min(280, statusPill.PreferredWidth))
+			{
+				LayoutWheelScreen();
+			}
 			if (catalog.ShowMiniHud)
 			{
 				mini.UpdateStatus(target, flag, ActivationChord());
@@ -776,17 +798,17 @@ public class MainForm : Form
 	{
 		List<TutorialStep> list = new List<TutorialStep>();
 		string description = ((SharedKey.Length == 0) ? "Click Set key to record a key or mouse button. With a configured program in front, use that binding to open the wheel and select a filled slot to run its shortcut." : ("Click the activation key button to change the binding. With a configured program in front, press " + SharedKey + " to open the wheel at the pointer, then select a filled slot."));
-		list.Add(new TutorialStep("Set the activation key", description, activationPanel));
+		list.Add(new TutorialStep("Set the activation key", description, activationLabel, keyButton));
 		Control[] array = appTabs.Where((WheelButton tab) => tab.Visible).Cast<Control>().ToArray();
 		if (array.Length != 0)
 		{
-			list.Add(new TutorialStep("Choose a program", "Select a tab to edit that program’s wheel. Each program has its own slots and shortcuts.", array));
+			list.Add(new TutorialStep("Choose a program", "Select a program on the left to edit its wheel. Each program has its own slots and shortcuts.", array));
 		}
-		list.Add(new TutorialStep("Manage your programs", "Open the three-dot menu to find more tabs or choose Manage programs. Add a program by selecting its Windows executable.", programsButton));
+		list.Add(new TutorialStep("Manage your programs", "Click Add program to add one by selecting its Windows executable, or to manage and scan your programs. When the list is full, this button shows the rest.", programsButton));
 		if (wheelEditor.Visible)
 		{
 			list.Add(new TutorialStep("Find a tool", "Search by tool name or shortcut key. The tool list shows the shortcuts available for this program.", searchField, toolList));
-			list.Add(new TutorialStep("Build your wheel", "Drag a tool onto a slot, or select a slot and click a tool. Drag filled slots to reorder them. Use Clear slot to empty the selected slot.", wheelPanel));
+			list.Add(new TutorialStep("Build your wheel", "Drag a tool onto a slot, or select a slot and click a tool. Drag filled slots to reorder them. Use Clear wedge to empty the selected slot.", wheelPanel));
 			list.Add(new TutorialStep("Change the slot count", "Use + or − to resize this program’s wheel. Removing slots hides their shortcuts. Add the slots back to restore them.", removeSlot, slotCount, addSlot));
 			list.Add(new TutorialStep("Add a custom shortcut", "Type or record a shortcut or a sequence of keys. Select a slot first to assign it immediately. Use the − button to enter delete mode.", addCustom, deleteTools));
 		}
@@ -949,20 +971,34 @@ public class MainForm : Form
 			BackColor = BackColor,
 			Tint = UiPalette.Orange
 		};
-		wordmark = Copy("Shortcut" + Environment.NewLine + "Assist", 12f, bold: true);
+		wordmark = Copy("Shortcut Assist", 12.5f, bold: true);
 		base.Controls.AddRange(new Control[2] { headerMark, wordmark });
 		headerMark.Cursor = Cursors.Default;
-		programsButton = new WheelButton("…")
+		programsHeading = Copy("PROGRAMS", 8.5f, bold: true);
+		programsHeading.ForeColor = WheelVisual.Muted;
+		statusPill = new StatusPill();
+		base.Controls.AddRange(new Control[2] { programsHeading, statusPill });
+		programsButton = new WheelButton("+  Add program")
 		{
-			AccessibleName = "More programs and program management"
+			Font = new Font("Segoe UI", 9.5f),
+			AccessibleName = "Add or manage programs"
 		};
 		programsButton.Click += delegate
 		{
-			ShowProgramsMenu();
+			if (visibleProgramCount < appTabs.Count)
+			{
+				ShowProgramsMenu();
+			}
+			else
+			{
+				ShowProgramManager();
+			}
 		};
 		base.Controls.Add(programsButton);
 		RebuildProgramTabs();
-		activationLabel = Copy("Activation key", 11f, bold: true);
+		activationLabel = Copy("Activation key", 9.5f);
+		activationLabel.ForeColor = WheelVisual.Muted;
+		activationLabel.TextAlign = ContentAlignment.MiddleRight;
 		keyButton = new WheelButton("")
 		{
 			Font = new Font("Segoe UI", 9f, FontStyle.Bold),
@@ -994,11 +1030,9 @@ public class MainForm : Form
 		base.Controls.AddRange(new Control[2] { tutorialButton, gear });
 		wheelPanel = new SurfacePanel();
 		toolsPanel = new SurfacePanel();
-		activationPanel = new SurfacePanel();
-		activationPanel.Controls.AddRange(new Control[2] { activationLabel, keyButton });
-		base.Controls.AddRange(new Control[3] { wheelPanel, activationPanel, toolsPanel });
-		Label label = Copy("My Wheel", 26f, bold: true);
-		label.SetBounds(21, 12, 300, 52);
+		base.Controls.AddRange(new Control[4] { activationLabel, keyButton, wheelPanel, toolsPanel });
+		wheelTitle = Copy("", 19f, bold: true);
+		wheelTitle.AutoEllipsis = true;
 		exitButton = new WheelButton("Exit app")
 		{
 			PowerIcon = true,
@@ -1027,7 +1061,10 @@ public class MainForm : Form
 		wheelFooter = Copy("", 10f);
 		wheelFooter.ForeColor = WheelVisual.Muted;
 		wheelFooter.AutoEllipsis = true;
-		clearSlot = new WheelButton("Clear slot");
+		clearSlot = new WheelButton("Clear wedge")
+		{
+			Font = new Font("Segoe UI", 9.5f)
+		};
 		clearSlot.Click += delegate
 		{
 			ClearSelectedSlot();
@@ -1051,7 +1088,7 @@ public class MainForm : Form
 		slotCount = Copy("", 9f, bold: true);
 		slotCount.TextAlign = ContentAlignment.MiddleCenter;
 		base.Controls.Add(exitButton);
-		wheelPanel.Controls.AddRange(new Control[8] { label, wheelEditor, selectionLabel, wheelFooter, clearSlot, removeSlot, slotCount, addSlot });
+		wheelPanel.Controls.AddRange(new Control[8] { wheelTitle, wheelEditor, selectionLabel, wheelFooter, clearSlot, removeSlot, slotCount, addSlot });
 		toolsTitle = Copy("", 17f, bold: true);
 		searchField = new SearchField();
 		search = searchField.Input;
@@ -1090,7 +1127,16 @@ public class MainForm : Form
 		{
 			SetDeleteMode(!toolList.DeleteMode);
 		};
-		toolsPanel.Controls.AddRange(new Control[6] { toolsTitle, searchField, toolList, emptySearch, addCustom, deleteTools });
+		scanButton = new WheelButton("Scan")
+		{
+			Font = new Font("Segoe UI", 9.5f),
+			AccessibleName = "Scan this program for shortcuts"
+		};
+		scanButton.Click += delegate
+		{
+			ScanEditingProgram();
+		};
+		toolsPanel.Controls.AddRange(new Control[7] { toolsTitle, scanButton, searchField, toolList, emptySearch, addCustom, deleteTools });
 		ResumeLayout(performLayout: false);
 		LayoutWheelScreen();
 		ResetEditor();
@@ -1124,7 +1170,7 @@ public class MainForm : Form
 			{
 				Badge = app.Badge,
 				ProgramImage = programIcons.Get(installedProgram),
-				Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+				Font = new Font("Segoe UI", 10f, FontStyle.Bold),
 				Accent = UiPalette.ForApp(app.Id),
 				Name = app.Id,
 				AccessibleName = app.Name
@@ -1201,69 +1247,108 @@ public class MainForm : Form
 		}
 	}
 
+	/// <summary>
+	/// Lays out the editor: a header across the top, programs in a sidebar on the left,
+	/// the wheel in the middle and the tool library on the right.
+	/// </summary>
 	private void LayoutWheelScreen()
 	{
 		if (addCustom == null)
 		{
 			return;
 		}
+		const int margin = 16;
+		const int gap = 16;
+		const int headerHeight = 64;
 		int width = base.ClientSize.Width;
 		int height = base.ClientSize.Height;
 		SuspendLayout();
-		headerMark.SetBounds(16, 12, 50, 53);
-		wordmark.SetBounds(70, 8, 107, 61);
-		int num = Math.Max(48, Math.Min(155, TextRenderer.MeasureText(keyButton.Text, keyButton.Font).Width + 14));
-		exitButton.SetBounds(width - 144, 17, 128, 44);
-		gear.SetBounds(exitButton.Left - 42, 19, 34, 40);
-		tutorialButton.SetBounds(gear.Left - 42, 19, 34, 40);
-		int num2 = Math.Max(0, tutorialButton.Left - 184 - 49);
-		visibleProgramCount = Math.Min(Math.Min(4, appTabs.Count), Math.Max(0, (num2 + 7) / 120));
-		int num3 = ((visibleProgramCount != 0) ? Math.Min(154, (num2 - 7 * (visibleProgramCount - 1)) / visibleProgramCount) : 0);
+
+		// Header: brand on the left; status, activation key, help, settings and exit on the right.
+		headerMark.SetBounds(margin + 2, 14, 34, 36);
+		wordmark.SetBounds(headerMark.Right + 8, 14, 170, 36);
+		exitButton.SetBounds(width - margin - 116, 12, 116, 40);
+		gear.SetBounds(exitButton.Left - 44, 14, 36, 36);
+		tutorialButton.SetBounds(gear.Left - 44, 14, 36, 36);
+		int keyWidth = Math.Max(44, Math.Min(155, TextRenderer.MeasureText(keyButton.Text, keyButton.Font).Width + 18));
+		keyButton.SetBounds(tutorialButton.Left - 16 - keyWidth, 16, keyWidth, 32);
+		int labelWidth = TextRenderer.MeasureText(activationLabel.Text, activationLabel.Font).Width + 4;
+		activationLabel.SetBounds(keyButton.Left - 8 - labelWidth, 16, labelWidth, 32);
+		int pillWidth = Math.Min(280, statusPill.PreferredWidth);
+		int pillLeft = activationLabel.Left - 20 - pillWidth;
+		statusPill.Visible = pillLeft > wordmark.Right + 8;
+		statusPill.SetBounds(pillLeft, 17, pillWidth, 30);
+
+		int top = headerHeight + 8;
+		int bodyHeight = height - top - margin;
+
+		// Sidebar: one row per program, then Add program (or More programs when they do not all fit).
+		int sideWidth = (width >= 1100) ? 210 : 180;
+		programsHeading.SetBounds(margin + 8, top, sideWidth - 8, 24);
+		const int tabHeight = 42;
+		const int tabGap = 6;
+		int tabTop = top + 30;
+		int roomForTabs = height - margin - 52 - tabTop;
+		visibleProgramCount = Math.Min(appTabs.Count, Math.Max(0, (roomForTabs + tabGap) / (tabHeight + tabGap)));
 		for (int i = 0; i < appTabs.Count; i++)
 		{
 			appTabs[i].Visible = i < visibleProgramCount;
 			if (i < visibleProgramCount)
 			{
-				appTabs[i].SetBounds(184 + i * (num3 + 7), 19, num3, 40);
+				appTabs[i].SetBounds(margin, tabTop + i * (tabHeight + tabGap), sideWidth, tabHeight);
 			}
 		}
-		programsButton.SetBounds(184 + visibleProgramCount * (num3 + 7), 19, 36, 40);
+		bool overflow = visibleProgramCount < appTabs.Count;
+		programsButton.Text = overflow ? "+  More programs" : "+  Add program";
+		programsButton.SetBounds(margin, tabTop + visibleProgramCount * (tabHeight + tabGap) + 6, sideWidth, 40);
 		programsButton.SelectedAccent = appTabs.Skip(visibleProgramCount).Any((WheelButton tab) => tab.Name == editingProfileId);
 		programsButton.Accent = UiPalette.ForApp(editingProfileId);
 		programsButton.Invalidate();
-		int num4 = height - 100;
-		int num5 = Math.Max(302, Math.Min(530, (int)((double)width * 0.31)));
-		int num6 = width - num5 - 49;
-		int x = width - num5 - 16;
-		wheelPanel.SetBounds(16, 80, num6, num4);
-		activationPanel.SetBounds(x, 80, num5, 60);
-		activationLabel.SetBounds(17, 7, num5 - num - 48, 46);
-		keyButton.SetBounds(num5 - num - 17, 13, num, 34);
-		int num7 = num4 - 72;
-		toolsPanel.SetBounds(x, 152, num5, num7);
-		wheelEditor.SetBounds(8, 68, num6 - 16, num4 - 155);
-		selectionLabel.SetBounds(22, num4 - 77, num6 - 158, 23);
-		wheelFooter.SetBounds(22, num4 - 49, num6 - 44, 32);
-		clearSlot.SetBounds(num6 - 125, num4 - 82, 103, 34);
-		bool flag = base.WindowState == FormWindowState.Maximized || width >= 1500;
-		int num8 = (flag ? 44 : 34);
-		int num9 = (flag ? 78 : 62);
-		int num10 = (flag ? 38 : 30);
-		int y = 38 - num10 / 2;
-		int num11 = num6 - 22;
-		addSlot.SetBounds(num11 - num8, y, num8, num10);
-		slotCount.SetBounds(addSlot.Left - num9, y, num9, num10);
-		removeSlot.SetBounds(slotCount.Left - num8, y, num8, num10);
-		SetSlotFont(removeSlot, flag ? 13 : 10);
-		SetSlotFont(slotCount, flag ? 11 : 9);
-		SetSlotFont(addSlot, flag ? 13 : 10);
-		toolsTitle.SetBounds(17, 12, num5 - 34, 47);
-		searchField.SetBounds(17, 60, num5 - 34, 36);
-		toolList.SetBounds(15, 105, num5 - 30, num7 - 166);
-		emptySearch.SetBounds(23, 110, num5 - 46, 40);
-		addCustom.SetBounds(17, num7 - 49, num5 - 78, 34);
-		deleteTools.SetBounds(num5 - 53, num7 - 49, 36, 34);
+
+		// Tool library on the right.
+		int libraryWidth = Math.Max(300, Math.Min(400, (int)((double)width * 0.27)));
+		int libraryLeft = width - margin - libraryWidth;
+		toolsPanel.SetBounds(libraryLeft, top, libraryWidth, bodyHeight);
+		toolsTitle.SetBounds(17, 12, libraryWidth - 34 - 88, 40);
+		scanButton.SetBounds(libraryWidth - 17 - 80, 16, 80, 32);
+		searchField.SetBounds(17, 60, libraryWidth - 34, 36);
+		toolList.SetBounds(15, 105, libraryWidth - 30, bodyHeight - 166);
+		emptySearch.SetBounds(23, 110, libraryWidth - 46, 40);
+		addCustom.SetBounds(17, bodyHeight - 49, libraryWidth - 78, 34);
+		deleteTools.SetBounds(libraryWidth - 53, bodyHeight - 49, 36, 34);
+
+		// Wheel in the middle: title and hint, slot count, the wheel, then the selected wedge.
+		int wheelLeft = margin + sideWidth + gap;
+		int wheelWidth = libraryLeft - gap - wheelLeft;
+		wheelPanel.SetBounds(wheelLeft, top, wheelWidth, bodyHeight);
+		bool large = base.WindowState == FormWindowState.Maximized || width >= 1500;
+		int stepWidth = large ? 44 : 34;
+		int countWidth = large ? 78 : 62;
+		int stepHeight = large ? 38 : 32;
+		int stepTop = 34 - stepHeight / 2;
+		addSlot.SetBounds(wheelWidth - 22 - stepWidth, stepTop, stepWidth, stepHeight);
+		slotCount.SetBounds(addSlot.Left - countWidth, stepTop, countWidth, stepHeight);
+		removeSlot.SetBounds(slotCount.Left - stepWidth, stepTop, stepWidth, stepHeight);
+		SetSlotFont(removeSlot, large ? 13 : 10);
+		SetSlotFont(slotCount, large ? 11 : 9);
+		SetSlotFont(addSlot, large ? 13 : 10);
+		wheelTitle.SetBounds(20, 12, Math.Max(60, removeSlot.Left - 32), 42);
+		wheelFooter.SetBounds(22, 54, wheelWidth - 44, 24);
+		wheelEditor.SetBounds(8, 88, wheelWidth - 16, bodyHeight - 88 - 72);
+		selectionLabel.SetBounds(22, bodyHeight - 56, wheelWidth - 170, 34);
+		clearSlot.SetBounds(wheelWidth - 22 - 116, bodyHeight - 56, 116, 34);
 		ResumeLayout(performLayout: false);
+	}
+
+	private void ScanEditingProgram()
+	{
+		AppProfile profile = catalog.Find(editingProfileId);
+		if (profile == null)
+		{
+			return;
+		}
+		using ShortcutDiscoveryDialog dialog = new ShortcutDiscoveryDialog(this, profile);
+		dialog.ShowDialog(this);
 	}
 
 	private static void SetSlotFont(Control control, float size)
@@ -1297,6 +1382,8 @@ public class MainForm : Form
 		bool flag = appProfile != null;
 		toolsTitle.Text = (flag ? (((editingProfileId == "fusion") ? "Fusion" : appProfile.Definition().Name) + " tools") : "Programs");
 		toolsTitle.AutoEllipsis = true;
+		wheelTitle.Text = (flag ? (appProfile.Definition().Name + " wheel") : "No program selected");
+		scanButton.Visible = flag;
 		wheelEditor.Visible = flag;
 		searchField.Visible = flag;
 		toolList.Visible = flag;
